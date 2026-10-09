@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Turtlebrowse</title>
+  <meta name="description" content="Turtlebrowse: a home screen, 2,700+ games, a browser, and your own apps.">
+  <link rel="icon" href="img/shell.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=13">
+</head>
+<body data-wall="lagoon">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="shell" viewBox="0 0 24 24">
+    <ellipse cx="12" cy="12" rx="8.6" ry="9.6"/>
+    <path d="M12 7.6l3.3 2.1v4.4L12 16.3l-3.3-2.2V9.7z"/>
+    <path d="M12 7.6V2.4M15.3 9.7l4.6-2.4M15.3 14.1l4.6 2.5M12 16.3v5.3M8.7 14.1l-4.6 2.5M8.7 9.7L4.1 7.3"/>
+  </symbol>
+</svg>
+
+<div class="wallpaper" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="wall-img" id="wallImg"></div>
+  <div class="wall-shade"></div>
+</div>
+
+<!-- BOOT SCREEN -->
+<div class="boot-screen" id="bootScreen" hidden>
+  <div class="boot-center">
+    <div class="boot-logo glass-tile"><svg class="icon"><use href="#shell"/></svg></div>
+    <h1 class="boot-title">Turtlebrowse</h1>
+    <p class="boot-sub">Games, a browser and your own apps</p>
+    <button class="boot-btn" id="bootBtn"><i class="fa-solid fa-power-off"></i><span>Boot</span></button>
+    <pre class="boot-log" id="bootLog"></pre>
+  </div>
+  <div class="boot-foot">Press <span class="kbd">Enter</span> to boot</div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="rail glass" id="rail" aria-label="Main">
+  <button class="logo-row" data-page="home" title="Turtlebrowse">
+    <span class="logo glass-tile"><svg class="icon"><use href="#shell"/></svg></span><span class="brand">Turtlebrowse</span>
+  </button>
+  <div class="rail-items" id="railItems">
+    <span class="rail-indicator" id="railIndicator"></span>
+    <button class="rail-btn" data-page="home"><i class="fa-solid fa-house"></i><span class="lbl">Home</span></button>
+    <button class="rail-btn" data-page="games"><i class="fa-solid fa-gamepad"></i><span class="lbl">Games</span></button>
+    <button class="rail-btn" data-page="browser"><i class="fa-solid fa-globe"></i><span class="lbl">Browser</span></button>
+    <button class="rail-btn" data-page="apps"><i class="fa-solid fa-shapes"></i><span class="lbl">Apps</span></button>
+    <button class="rail-btn" data-page="addons"><i class="fa-solid fa-puzzle-piece"></i><span class="lbl">Add-ons</span><span class="kbd hint">Alt X</span></button>
+    <div class="rail-apps" id="railApps"></div>
+    <div class="rail-panels" id="railPanels"></div>
+    <div class="rail-sep"></div>
+    <button class="rail-btn" id="paletteBtn"><i class="fa-solid fa-magnifying-glass"></i><span class="lbl">Search everything</span><span class="kbd hint">Ctrl K</span></button>
+    <button class="rail-btn" id="fullBtn"><i class="fa-solid fa-expand"></i><span class="lbl">Fullscreen</span><span class="kbd hint">Alt F</span></button>
+    <button class="rail-btn" id="railHide"><i class="fa-solid fa-angles-left"></i><span class="lbl">Hide sidebar</span><span class="kbd hint">Alt Z</span></button>
+    <button class="rail-btn" data-page="settings"><i class="fa-solid fa-gear"></i><span class="lbl">Settings</span></button>
+  </div>
+</nav>
+<div class="rail-edge" id="railEdge"><span class="rail-handle glass"><i class="fa-solid fa-angles-right"></i></span></div>
+
+<!-- Sidebar panel (Opera-style): opens beside whatever page you're on -->
+<aside class="side-panel glass" id="sidePanel" aria-label="Sidebar panel" hidden>
+  <header>
+    <span class="sp-icon" id="spIcon"></span><b id="spTitle"></b>
+    <span style="flex:1"></span>
+    <button class="icon-btn sm" id="spOpen" title="Open in a browser tab"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+    <button class="icon-btn sm" id="spReload" title="Reload"><i class="fa-solid fa-rotate-right"></i></button>
+    <button class="icon-btn sm" id="spClose" title="Close panel"><i class="fa-solid fa-xmark"></i></button>
+  </header>
+  <div class="sp-body" id="spBody"></div>
+  <div class="sp-resize" id="spResize" title="Drag to resize"></div>
+</aside>
+
+<main>
+  <!-- HOME -->
+  <section class="page" id="home">
+    <div class="home">
+      <button class="doodle" id="doodle" title="Today's doodle">
+        <canvas id="doodleCanvas" aria-hidden="true"></canvas>
+      </button>
+      <div class="doodle-cap" id="doodleCap"></div>
+      <div class="home-time" id="clockBlock">
+        <div class="big-clock" id="bigClock"></div>
+        <div class="date" id="date"></div>
+      </div>
+      <h2 class="typed-line" id="typedBlock"><span id="greet"></span> <span class="typed" id="typed"></span><span class="caret"></span></h2>
+      <div class="daily" id="daily">
+        <article class="day-card glass sheen" style="--i:0">
+          <header><span class="glass-tile"><i class="fa-solid fa-lightbulb"></i></span><b>Did you know?</b><button class="mini" id="factNext" title="Another fact"><i class="fa-solid fa-rotate"></i></button></header>
+          <p id="factText"></p>
+        </article>
+        <article class="day-card glass sheen" style="--i:1">
+          <header><span class="glass-tile"><i class="fa-solid fa-book-open"></i></span><b>Word of the day</b></header>
+          <p><strong id="wordText"></strong> <span class="pos" id="wordPos"></span><br><span id="wordDef"></span></p>
+        </article>
+        <article class="day-card glass sheen" style="--i:2">
+          <header><span class="glass-tile"><i class="fa-solid fa-puzzle-piece"></i></span><b>Riddle of the day</b></header>
+          <p id="riddleQ"></p>
+          <button class="reveal" id="riddleBtn">Show answer</button>
+          <p class="answer" id="riddleA" hidden></p>
+        </article>
+        <article class="day-card glass sheen" style="--i:3">
+          <header><span class="glass-tile"><i class="fa-solid fa-calendar-day"></i></span><b>Countdown</b></header>
+          <div class="big-num" id="cdNum"></div>
+          <p id="cdText"></p>
+        </article>
+        <article class="day-card glass sheen" style="--i:4">
+          <header><span class="glass-tile"><i class="fa-solid fa-chart-simple"></i></span><b>Year so far</b></header>
+          <div class="big-num" id="yearPct"></div>
+          <div class="bar"><span id="yearBar"></span></div>
+          <p id="yearText"></p>
+        </article>
+        <article class="day-card glass sheen" style="--i:5">
+          <header><span class="glass-tile"><i class="fa-solid fa-moon"></i></span><b>Tonight's moon</b></header>
+          <div class="moon-row"><div class="moon" id="moon"><span id="moonShade"></span></div><div><div class="big-num small" id="moonName"></div><p id="moonText"></p></div></div>
+        </article>
+      </div>
+    </div>
+    <div class="corner">
+      <div class="stats glass" id="stats">
+        <span><i class="fa-solid fa-battery-three-quarters" id="batIcon"></i><span id="hudBat">--</span></span>
+        <span><i class="fa-solid fa-bolt"></i><span id="hudFps">--</span> fps</span>
+      </div>
+      <button class="btn glass sheen" id="customizeBtn"><i class="fa-solid fa-sliders"></i> Customize</button>
+    </div>
+  </section>
+
+  <!-- GAMES -->
+  <section class="page" id="games">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1>Games</h1><p id="gameCount">Loading the library…</p></div>
+        <button class="btn glass sheen" id="randomGame"><i class="fa-solid fa-shuffle"></i> Surprise me</button>
+      </div>
+      <div class="featured">
+        <h3 class="section-label">Featured today</h3>
+        <div class="featured-row" id="featuredRow"></div>
+      </div>
+      <div class="toolbar">
+        <label class="search glass"><i class="fa-solid fa-magnifying-glass"></i><input id="gameSearch" placeholder="Search 2,700+ games" autocomplete="off"></label>
+        <div class="chips" id="gameChips">
+          <button class="chip glass on" data-f="popular">Popular</button>
+          <button class="chip glass" data-f="az">A to Z</button>
+          <button class="chip glass" data-f="art">With art</button>
+          <button class="chip glass" data-f="most">Most played</button>
+          <button class="chip glass" data-f="recent">Recent</button>
+          <button class="chip glass" data-f="favs"><i class="fa-solid fa-heart"></i> Favorites</button>
+        </div>
+      </div>
+      <div class="grid" id="gameGrid"></div>
+      <div class="more"><button class="btn glass sheen" id="loadMore">Show more</button></div>
+    </div>
+  </section>
+
+  <!-- BROWSER -->
+  <section class="page" id="browser">
+    <div class="browser glass" id="browserBox">
+      <div class="tabs" id="tabs"><button class="newtab" id="newTab" title="New tab"><i class="fa-solid fa-plus"></i></button></div>
+      <div class="urlbar">
+        <button class="icon-btn" id="pBack" title="Back"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="icon-btn" id="pFwd" title="Forward"><i class="fa-solid fa-arrow-right"></i></button>
+        <button class="icon-btn" id="pReload" title="Reload"><i class="fa-solid fa-rotate-right"></i></button>
+        <input class="field" id="pUrl" placeholder="Search or type a web address" autocomplete="off" spellcheck="false">
+        <button class="icon-btn star" id="pStar" title="Bookmark this page (Alt D)"><i class="fa-regular fa-star"></i></button>
+        <button class="shield" id="shield" title="Safety settings"><i class="fa-solid fa-shield-halved"></i><span id="shieldText">Protected</span></button>
+        <button class="icon-btn" id="pFull" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+        <div class="progress" id="pProgress"></div>
+      </div>
+      <div class="views ntp-on" id="views">
+        <div class="ntp active" id="ntp">
+          <div class="ntp-inner">
+            <div class="logo-big glass-tile"><svg class="icon"><use href="#shell"/></svg></div>
+            <h2>Where to?</h2>
+            <form class="search glass" id="ntpSearch" autocomplete="off">
+              <span class="engine" id="ntpEngine"><i class="fa-solid fa-magnifying-glass"></i></span>
+              <input id="ntpQuery" placeholder="Search or type a web address" aria-label="Search">
+            </form>
+            <div class="dial" id="ntpDial"></div>
+            <div class="bm-row" id="ntpBookmarks" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="boot" id="boot">
+        <div class="boot-card glass">
+          <div class="spinner" id="bootSpin"></div>
+          <h4>Starting the browser</h4>
+          <ul class="steps" id="bootSteps">
+            <li data-s="engine"><i class="fa-regular fa-circle"></i> Loading the proxy engine</li>
+            <li data-s="sw"><i class="fa-regular fa-circle"></i> Starting the service worker</li>
+            <li data-s="server"><i class="fa-regular fa-circle"></i> Finding the fastest server</li>
+            <li data-s="transport"><i class="fa-regular fa-circle"></i> Connecting</li>
+          </ul>
+          <div class="boot-err" id="bootErr"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPS -->
+  <section class="page" id="apps">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1>Apps</h1><p>Add your own websites or HTML tools, then pin them to the sidebar.</p></div>
+        <button class="btn primary" id="newApp"><i class="fa-solid fa-plus"></i> New app</button>
+      </div>
+      <h3 class="section-label">Your apps</h3>
+      <div class="app-grid" id="appGrid"></div>
+      <h3 class="section-label" style="margin-top:34px">Templates</h3>
+      <p class="sub-note">Ready-made tools. Add one, then change its code however you like.</p>
+      <div class="app-grid" id="templateGrid"></div>
+    </div>
+  </section>
+
+  <!-- ADD-ONS -->
+  <section class="page" id="addons">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1>Add-ons</h1><p>Themes, site mods and sidebar panels. Install, make your own, or load one from a file.</p></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <label class="btn glass sheen"><i class="fa-solid fa-file-import"></i> Install from file<input type="file" id="addonFile" accept=".json,application/json" hidden></label>
+          <button class="btn primary" id="addonNew"><i class="fa-solid fa-plus"></i> Make your own</button>
+        </div>
+      </div>
+      <div class="chips" id="addonTabs">
+        <button class="chip glass on" data-k="all">All</button>
+        <button class="chip glass" data-k="theme"><i class="fa-solid fa-palette"></i> Themes</button>
+        <button class="chip glass" data-k="mod"><i class="fa-solid fa-wand-magic-sparkles"></i> Site mods</button>
+        <button class="chip glass" data-k="panel"><i class="fa-solid fa-table-columns"></i> Sidebar panels</button>
+        <button class="chip glass" data-k="installed"><i class="fa-solid fa-circle-check"></i> Installed</button>
+      </div>
+      <div class="addon-grid" id="addonGrid"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="page" id="settings">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1>Settings</h1><p>Saved in this browser only.</p></div>
+        <label class="search glass set-search"><i class="fa-solid fa-magnifying-glass"></i><input id="setSearch" placeholder="Find a setting" autocomplete="off"></label>
+      </div>
+      <div class="settings-grid" id="settingsGrid">
+
+        <div class="panel glass" style="--i:0">
+          <h3><span class="glass-tile"><i class="fa-solid fa-palette"></i></span>Appearance</h3>
+          <p>Colors, glass and motion.</p>
+          <div class="opt"><div><b>Accent color</b></div><div class="swatches" id="swatches"></div></div>
+          <div class="opt"><div><b>Glass blur</b><small>How frosted the panels look.</small></div><input type="range" min="0" max="48" step="2" data-set="glass"></div>
+          <div class="opt"><div><b>Glass tint</b></div><div class="seg" data-seg="tint"><button data-v="clear">Clear</button><button data-v="smoky">Smoky</button></div></div>
+          <div class="opt"><div><b>Animations</b></div><div class="seg" data-seg="motion"><button data-v="full">Full</button><button data-v="reduced">Reduced</button></div></div>
+          <div class="opt"><div><b>Moving wallpaper</b><small>The slow drifting colors behind everything.</small></div><label class="toggle"><input type="checkbox" data-set="wallMotion"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Size</b></div><div class="seg" data-seg="scale"><button data-v="0.9">Small</button><button data-v="1">Normal</button><button data-v="1.1">Large</button></div></div>
+          <div class="opt"><div><b>Font</b></div>
+            <select class="field" style="width:auto" data-set="font"><option value="sora">Sora</option><option value="terminal">Terminal</option><option value="system">System</option></select></div>
+          <div class="opt"><div><b>Home screen</b><small>Wallpaper, clock, words and daily cards.</small></div><button class="btn glass sheen" id="openCustomize"><i class="fa-solid fa-sliders"></i> Customize</button></div>
+        </div>
+
+        <div class="panel glass" style="--i:1">
+          <h3><span class="glass-tile"><i class="fa-solid fa-table-columns"></i></span>Sidebar</h3>
+          <p>How the sidebar behaves.</p>
+          <div class="opt"><div><b>Expand on hover</b><small>Shows names next to the icons when you point at it.</small></div><label class="toggle"><input type="checkbox" data-set="railExpand"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Hide the sidebar</b><small>Tucks it away. Point at the left edge to bring it back.</small></div><label class="toggle"><input type="checkbox" data-set="railHidden"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Hide in the browser</b><small>More room for websites.</small></div><label class="toggle"><input type="checkbox" data-set="railHideBrowser"><span class="track"></span><span class="knob"></span></label></div>
+        </div>
+
+        <div class="panel glass" style="--i:2">
+          <h3><span class="glass-tile"><i class="fa-solid fa-battery-half"></i></span>Battery</h3>
+          <p>Turtlebrowse always pauses animations while you're on another tab.</p>
+          <div class="opt"><div><b>Battery saver</b><small>Turns off blur and motion. Auto switches on below 30% when not charging.</small></div><div class="seg" data-seg="saver"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+          <div class="opt"><div><b>Status</b></div><span class="pill" id="saverState"></span></div>
+        </div>
+
+        <div class="panel glass" style="--i:3">
+          <h3><span class="glass-tile"><i class="fa-solid fa-gamepad"></i></span>Games</h3>
+          <p>How games look and play.</p>
+          <div class="opt"><div><b>Remove ads from games</b><small>Strips ad and analytics scripts before a game starts.</small></div><label class="toggle"><input type="checkbox" data-set="gameAds"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Block game pop-ups</b><small>Stops games from opening new windows or leaving the page.</small></div><label class="toggle"><input type="checkbox" data-set="gamePopups"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Cover art</b><small>Show real game art where it exists.</small></div><label class="toggle"><input type="checkbox" data-set="covers"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Start games fullscreen</b></div><label class="toggle"><input type="checkbox" data-set="gameFullscreen"><span class="track"></span><span class="knob"></span></label></div>
+        </div>
+
+        <div class="panel glass" style="--i:4">
+          <h3><span class="glass-tile"><i class="fa-solid fa-shield-halved"></i></span>Browser</h3>
+          <p>Searching and blocking.</p>
+          <div class="opt"><div><b>SafeSearch</b><small>Filters explicit results on DuckDuckGo, Google, Bing, Brave and Yahoo.</small></div><label class="toggle"><input type="checkbox" data-set="safeSearch"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Ad and tracker blocker</b></div><label class="toggle"><input type="checkbox" data-set="adblock"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Block adult and gambling sites</b><small>Always on.</small></div><label class="toggle"><input type="checkbox" checked disabled><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Search engine</b></div>
+            <select class="field" style="width:auto" data-set="engine">
+              <option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave</option>
+            </select></div>
+        </div>
+
+        <div class="panel glass" style="--i:5">
+          <h3><span class="glass-tile"><i class="fa-solid fa-power-off"></i></span>Startup</h3>
+          <p>What happens when Turtlebrowse opens.</p>
+          <div class="opt"><div><b>Boot screen</b></div><label class="toggle"><input type="checkbox" data-set="bootScreen"><span class="track"></span><span class="knob"></span></label></div>
+          <div class="opt"><div><b>Open on</b></div>
+            <select class="field" style="width:auto" data-set="startPage"><option value="last">Last page</option><option value="home">Home</option><option value="games">Games</option><option value="browser">Browser</option><option value="apps">Apps</option></select></div>
+          <div class="opt"><div><b>Ask before closing</b><small>Stops you from closing the tab by accident.</small></div><label class="toggle"><input type="checkbox" data-set="confirmClose"><span class="track"></span><span class="knob"></span></label></div>
+        </div>
+
+        <div class="panel glass" style="--i:6">
+          <h3><span class="glass-tile"><i class="fa-solid fa-server"></i></span>Proxy servers</h3>
+          <p>The browser connects through one of these. The fastest is picked for you.</p>
+          <div class="server-list" id="serverList"></div>
+          <div class="row"><input class="field" id="serverAdd" placeholder="wss://your-server/wisp/"><button class="btn glass" id="serverAddBtn">Add</button></div>
+          <div style="margin-top:10px"><button class="btn glass sheen" id="serverTest"><i class="fa-solid fa-signal"></i> Test speed</button></div>
+        </div>
+
+        <div class="panel glass" style="--i:7">
+          <h3><span class="glass-tile"><i class="fa-solid fa-keyboard"></i></span>Shortcuts</h3>
+          <div class="shortcut-list">
+            <div>Search everything <span><span class="kbd">Ctrl</span> <span class="kbd">K</span></span></div>
+            <div>Home <span><span class="kbd">Alt</span> <span class="kbd">H</span></span></div>
+            <div>Games <span><span class="kbd">Alt</span> <span class="kbd">G</span></span></div>
+            <div>Browser <span><span class="kbd">Alt</span> <span class="kbd">B</span></span></div>
+            <div>Apps <span><span class="kbd">Alt</span> <span class="kbd">A</span></span></div>
+            <div>Add-ons <span><span class="kbd">Alt</span> <span class="kbd">X</span></span></div>
+            <div>Open or close a sidebar panel <span><span class="kbd">Alt</span> <span class="kbd">P</span></span></div>
+            <div>New tab (in the browser) <span><span class="kbd">Alt</span> <span class="kbd">T</span></span></div>
+            <div>Close tab <span><span class="kbd">Alt</span> <span class="kbd">W</span></span></div>
+            <div>Reopen closed tab <span><span class="kbd">Alt</span> <span class="kbd">Shift</span> <span class="kbd">T</span></span></div>
+            <div>Bookmark the page <span><span class="kbd">Alt</span> <span class="kbd">D</span></span></div>
+            <div>Hide or show the sidebar <span><span class="kbd">Alt</span> <span class="kbd">Z</span></span></div>
+            <div>Fullscreen <span><span class="kbd">Alt</span> <span class="kbd">F</span></span></div>
+            <div>Close a game <span class="kbd">Esc</span></div>
+          </div>
+        </div>
+
+        <div class="panel glass" style="--i:8">
+          <h3><span class="glass-tile"><i class="fa-solid fa-box-archive"></i></span>Your data</h3>
+          <p>Favorites, apps, play history and settings.</p>
+          <div class="row" style="flex-wrap:wrap;margin-top:10px">
+            <button class="btn glass" id="exportCfg"><i class="fa-solid fa-download"></i> Export</button>
+            <label class="btn glass"><i class="fa-solid fa-upload"></i> Import<input type="file" id="importCfg" accept=".json" hidden></label>
+            <button class="btn glass" id="resetSettings"><i class="fa-solid fa-rotate-left"></i> Reset settings</button>
+            <button class="btn glass danger" id="wipeCfg"><i class="fa-solid fa-trash"></i> Reset everything</button>
+          </div>
+          <p style="margin-top:14px;line-height:1.6">Reset settings puts every setting back to normal but keeps your favorites, apps and play history.</p>
+          <p style="line-height:1.6">Games from the Ultimate Game Stash, cover art from gn-math. Proxy by Scramjet (MercuryWorkshop).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Add-on editor -->
+<div class="modal-bg" id="addonModal">
+  <form class="modal glass wide" id="addonForm">
+    <h2 id="addonFormTitle">Make an add-on</h2>
+    <div class="seg" id="addonKind"><button type="button" data-v="theme">Theme</button><button type="button" data-v="mod">Site mod</button><button type="button" data-v="panel">Sidebar panel</button></div>
+    <label class="field-label" for="adName">Name</label>
+    <input class="field" id="adName" required maxlength="32" placeholder="My add-on">
+    <label class="field-label" for="adDesc">What it does</label>
+    <input class="field" id="adDesc" maxlength="90" placeholder="Optional">
+    <div data-for="theme">
+      <label class="field-label">Colors</label>
+      <div class="color-row">
+        <label>Accent<input type="color" id="adAccent" value="#5ef59b"></label>
+        <label>Background<input type="color" id="adBase" value="#05080a"></label>
+        <label>Glow 1<input type="color" id="adW1" value="#12a882"></label>
+        <label>Glow 2<input type="color" id="adW2" value="#1e6ebe"></label>
+        <label>Glow 3<input type="color" id="adW3" value="#50dcaa"></label>
+      </div>
+      <label class="field-label" for="adThemeCss">Extra CSS for Turtlebrowse (optional)</label>
+      <textarea class="field code" id="adThemeCss" rows="4" spellcheck="false" placeholder=".rail { border-radius: 8px; }"></textarea>
+    </div>
+    <div data-for="mod">
+      <label class="field-label" for="adMatch">Runs on</label>
+      <input class="field" id="adMatch" placeholder="youtube.com, wikipedia.org (or * for every site)">
+      <label class="field-label" for="adCss">CSS to add to the page</label>
+      <textarea class="field code" id="adCss" rows="5" spellcheck="false" placeholder="body { font-size: 18px; }"></textarea>
+      <label class="field-label" for="adJs">JavaScript to run (optional)</label>
+      <textarea class="field code" id="adJs" rows="4" spellcheck="false" placeholder="document.title = 'Hi!';"></textarea>
+    </div>
+    <div data-for="panel">
+      <label class="field-label" for="adUrl">Web address</label>
+      <input class="field" id="adUrl" placeholder="desmos.com/calculator">
+    </div>
+    <label class="field-label">Icon</label>
+    <div class="icon-pick" id="adIcons"></div>
+    <div class="actions"><button type="button" class="btn glass danger" id="adDelete" hidden><i class="fa-solid fa-trash"></i> Uninstall</button><span style="flex:1"></span><button type="button" class="btn glass" id="adCancel">Cancel</button><button class="btn primary" id="adSave">Install</button></div>
+  </form>
+</div>
+
+<!-- Customize home -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer glass" id="drawer" aria-label="Customize home screen">
+  <button class="close" id="drawerClose" title="Close"><i class="fa-solid fa-xmark"></i></button>
+  <h2>Customize</h2>
+  <p style="color:var(--faint);margin:0">Make the home screen yours.</p>
+  <div class="group"><h3 class="section-label">Wallpaper</h3><div class="walls" id="walls"></div>
+    <div class="row" style="margin-top:10px"><input class="field" id="wallUrl" placeholder="Or paste an image link"><button class="btn glass" id="wallUrlBtn">Use</button></div></div>
+  <div class="group"><h3 class="section-label">Accent</h3><div class="swatches" id="swatches2"></div></div>
+  <div class="group"><h3 class="section-label">Show</h3>
+    <div class="opt"><div><b>Daily doodle</b></div><label class="toggle"><input type="checkbox" data-home="doodle"><span class="track"></span><span class="knob"></span></label></div>
+    <div class="opt"><div><b>Clock</b></div><label class="toggle"><input type="checkbox" data-home="clock"><span class="track"></span><span class="knob"></span></label></div>
+    <div class="opt"><div><b>Greeting and words</b></div><label class="toggle"><input type="checkbox" data-home="words"><span class="track"></span><span class="knob"></span></label></div>
+    <div class="opt"><div><b>Daily cards</b></div><label class="toggle"><input type="checkbox" data-home="daily"><span class="track"></span><span class="knob"></span></label></div>
+    <div class="opt"><div><b>Battery and FPS</b></div><label class="toggle"><input type="checkbox" data-home="stats"><span class="track"></span><span class="knob"></span></label></div>
+  </div>
+  <div class="group"><h3 class="section-label">Clock</h3>
+    <div class="opt"><div><b>Style</b></div><div class="seg" data-seg-home="clock24"><button data-v="24">24-hour</button><button data-v="12">12-hour</button></div></div>
+    <div class="opt"><div><b>Seconds</b></div><label class="toggle"><input type="checkbox" data-home="seconds"><span class="track"></span><span class="knob"></span></label></div>
+  </div>
+  <div class="group"><h3 class="section-label">Words</h3>
+    <div class="opt"><div><b>Your name</b><small>For the greeting.</small></div><input class="field" id="userName" style="width:150px" placeholder="Optional" maxlength="20"></div>
+    <label class="field-label" for="wordsInput">Typing words, separated by commas</label>
+    <input class="field" id="wordsInput">
+  </div>
+  <div class="group row"><button class="btn glass" id="resetHome"><i class="fa-solid fa-rotate-left"></i> Reset home screen</button></div>
+</aside>
+
+<!-- Game and app player -->
+<div class="player" id="player">
+  <div class="player-bar glass">
+    <button class="icon-btn" id="gBack" title="Back (Esc)"><i class="fa-solid fa-arrow-left"></i></button>
+    <div class="gname" id="gName"></div>
+    <span class="gstat" id="gStat"></span>
+    <button class="icon-btn" id="gFav" title="Favorite"><i class="fa-solid fa-heart"></i></button>
+    <button class="icon-btn" id="gReload" title="Restart"><i class="fa-solid fa-rotate-right"></i></button>
+    <button class="icon-btn" id="gDownload" title="Download as .html"><i class="fa-solid fa-download"></i></button>
+    <button class="icon-btn" id="gFull" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+  </div>
+  <div class="stage">
+    <iframe id="gFrame" title="Game" allow="fullscreen; gamepad; autoplay; pointer-lock; clipboard-read; clipboard-write"></iframe>
+    <div class="loading" id="gLoading"><div><div class="spinner"></div>Loading</div></div>
+  </div>
+</div>
+
+<!-- App editor -->
+<div class="modal-bg" id="appModal">
+  <form class="modal glass wide" id="appForm">
+    <h2 id="appTitle">New app</h2>
+    <label class="field-label" for="appName">Name</label>
+    <input class="field" id="appName" placeholder="My app" required maxlength="24">
+    <label class="field-label">Type</label>
+    <div class="seg" id="appKind"><button type="button" data-v="url">Website</button><button type="button" data-v="html">HTML code</button></div>
+    <div id="appUrlBox"><label class="field-label" for="appUrl">Web address</label><input class="field" id="appUrl" placeholder="wikipedia.org"></div>
+    <div id="appHtmlBox" hidden><label class="field-label" for="appHtml">Code</label><textarea class="field code" id="appHtml" rows="8" spellcheck="false" placeholder="<h1>Hello!</h1>"></textarea></div>
+    <label class="field-label">Icon</label>
+    <div class="icon-pick" id="appIcons"></div>
+    <label class="field-label">Color</label>
+    <div class="swatches" id="appColors"></div>
+    <div class="opt"><div><b>Pin to sidebar</b></div><label class="toggle"><input type="checkbox" id="appPin"><span class="track"></span><span class="knob"></span></label></div>
+    <div class="actions"><button type="button" class="btn glass danger" id="appDelete" hidden><i class="fa-solid fa-trash"></i> Delete</button><span style="flex:1"></span><button type="button" class="btn glass" id="appCancel">Cancel</button><button class="btn primary">Save</button></div>
+  </form>
+</div>
+
+<!-- Search everything -->
+<div class="modal-bg palette-bg" id="palette">
+  <div class="palette glass">
+    <div class="pal-input"><i class="fa-solid fa-magnifying-glass"></i><input id="palInput" placeholder="Search games, apps, pages and settings" autocomplete="off"><span class="kbd">Esc</span></div>
+    <div class="pal-list" id="palList"></div>
+  </div>
+</div>
+
+<!-- Welcome -->
+<div class="modal-bg" id="welcome">
+  <div class="modal glass">
+    <div class="logo-big glass-tile"><svg class="icon"><use href="#shell"/></svg></div>
+    <h2>Welcome to Turtlebrowse</h2>
+    <ul>
+      <li>2,700+ games with no ads and nothing to download.</li>
+      <li>A new doodle and fun facts every day.</li>
+      <li>Make your own apps and pin them to the sidebar.</li>
+      <li>Press Customize to make the home screen yours.</li>
+    </ul>
+    <div class="actions"><button class="btn primary" id="welcomeOk">Let's go</button></div>
+  </div>
+</div>
+
+<div class="toast glass" id="toast"></div>
+
+<script src="vendor/baremux/index.js"></script>
+<script src="vendor/scram/scramjet.all.js?v=13"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
+<script src="js/daily.js?v=13"></script>
+<script src="js/home.js?v=13"></script>
+<script src="js/games.js?v=13"></script>
+<script src="js/apps.js?v=13"></script>
+<script src="js/proxy.js?v=14"></script>
+<script src="js/addons.js?v=13"></script>
+<script src="js/panels.js?v=13"></script>
+</body>
+</html>
