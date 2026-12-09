@@ -781,3 +781,8 @@ body.preview-theme .wallpaper { transition: none; }
   .logo { width: 34px; height: 34px; font-size: 18px; margin-left: 3px; }
   .rail-btn { height: 30px; font-size: 14px; }
 }
+
+/* Nothing shows the wallpaper while browsing or playing, so stop it moving: otherwise every
+   glass blur on screen is redrawn each frame, which is what makes old Chromebooks lag. */
+body[data-page="browser"] .blob, body.playing .blob { animation-play-state: paused; }
+body.playing main, body.playing .rail { visibility: hidden; }

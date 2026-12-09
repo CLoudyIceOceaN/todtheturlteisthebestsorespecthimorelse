@@ -4,7 +4,8 @@
 const BASE = self.location.pathname.replace(/[^/]*$/, "");
 const PREFIX = BASE + "scramjet/";
 
-importScripts(BASE + "vendor/scram/scramjet.all.js?v=16");
+const SCRAM_URL = BASE + "vendor/scram/scramjet.all.js?v=16";
+importScripts(SCRAM_URL);
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
@@ -144,6 +145,45 @@ function keepReferrer(res) {
   try { return new Response(res.body, { status: res.status, statusText: res.statusText, headers }); }
   catch { return res; }
 }
+/* Translated-script cache. Scramjet rewrites every script before a page can run it, which is
+   the slowest part of loading a site on an old computer. Sites send the same script files on
+   every visit, so keep the rewritten copy of files the site itself says can be cached. */
+const JS_CACHE = "tb-js-" + SCRAM_URL.split("v=")[1];   // a new Scramjet build starts a fresh cache
+const JS_CACHE_MAX = 500, JS_MAX_AGE = 7 * 24 * 3600;
+function cacheSeconds(res) {
+  const cc = (res.headers.get("cache-control") || "").toLowerCase();
+  if (/no-store|no-cache|private/.test(cc)) return 0;
+  if (/immutable/.test(cc)) return JS_MAX_AGE;
+  const m = cc.match(/(?:s-)?max-age=(\d+)/);
+  return m ? Math.min(+m[1], JS_MAX_AGE) : 0;
+}
+async function cachedScript(request) {
+  try {
+    const c = await caches.open(JS_CACHE);
+    const hit = await c.match(request.url);
+    if (!hit) return null;
+    if (+hit.headers.get("x-tb-expires") > Date.now()) return hit;
+    c.delete(request.url);
+  } catch {}
+  return null;
+}
+async function storeScript(request, res) {
+  const secs = res.status === 200 ? cacheSeconds(res) : 0;
+  if (secs < 600) return res;
+  try {
+    const body = await res.arrayBuffer();
+    const headers = new Headers(res.headers);
+    headers.set("x-tb-expires", String(Date.now() + secs * 1000));
+    const copy = new Response(body, { status: 200, statusText: res.statusText, headers });
+    caches.open(JS_CACHE).then(async c => {
+      await c.put(request.url, copy);
+      const keys = await c.keys();          // oldest first; keep the cache from growing forever
+      for (const k of keys.slice(0, Math.max(0, keys.length - JS_CACHE_MAX))) c.delete(k);
+    }).catch(() => {});
+    return new Response(body, { status: 200, statusText: res.statusText, headers: res.headers });
+  } catch { return res; }
+}
+
 const WASM_PATH = BASE + "vendor/scram/scramjet.wasm.wasm";
 let wasmJs = null;
 async function wasmScript() {
@@ -221,7 +261,10 @@ async function tellClients(msg) {
 }
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith("tb-js-") && k !== JS_CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
@@ -260,6 +303,11 @@ self.addEventListener("fetch", (event) => {
     if (isPage && settings.safeSearch && forceSafeSearch(target)) {
       return Response.redirect(new URL(PREFIX + encodeTarget(target.href), self.location.origin).href, 302);
     }
+    const isScript = dest === "script" && event.request.method === "GET";
+    if (isScript) {
+      const hit = await cachedScript(event.request);
+      if (hit) return keepReferrer(hit);
+    }
     try {
       // A request that never answers would keep this worker busy forever, which also stops
       // Turtlebrowse updates from installing. Give up on the headers after 40 seconds.
@@ -274,6 +322,7 @@ self.addEventListener("fetch", (event) => {
       }
       const name = downloadName(res, target, event.request, isPage);
       if (name) return trackDownload(res, target, name);
+      if (isScript) return keepReferrer(await storeScript(event.request, res));
       return keepReferrer(res);
     } catch (err) {
       tellClients({ type: "tb-proxy-error", url: target.href, error: String(err && err.message || err) });

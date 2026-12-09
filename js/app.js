@@ -68,8 +68,10 @@ if (navigator.getBattery) {
 function saverOn() {
   if (settings.saver === "on") return true;
   if (settings.saver === "off") return false;
-  return battery.supported && !battery.charging && battery.level < 0.3;
+  return slowDevice || (battery.supported && !battery.charging && battery.level < 0.3);
 }
+// Old Chromebooks and other low-power computers: few CPU cores or little memory.
+const slowDevice = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency || 8) <= 4;
 
 /* ---------- Appearance ---------- */
 const ACCENTS = ["#5ef59b", "#4fd8c8", "#6ecbff", "#9b8cff", "#ff8fb3", "#ff9a6b", "#ffd166", "#eef3f1"];
@@ -104,7 +106,7 @@ function paintSaver() {
   if (!el) return;
   const on = saverOn();
   const why = settings.saver === "auto"
-    ? (battery.supported ? ` (auto, ${Math.round(battery.level * 100)}%${battery.charging ? ", charging" : ""})` : " (auto, no battery info)")
+    ? slowDevice ? " (auto, slower computer)" : (battery.supported ? ` (auto, ${Math.round(battery.level * 100)}%${battery.charging ? ", charging" : ""})` : " (auto, no battery info)")
     : "";
   el.textContent = (on ? "On" : "Off") + why;
   el.classList.toggle("on", on);
@@ -172,6 +174,7 @@ function go(page) {
   if (!document.getElementById(page) || !$(`#${page}`).classList.contains("page")) page = "home";
   if (page === currentPage) { pageHooks[page]?.(); return; }
   currentPage = page;
+  document.body.dataset.page = page;
   $$(".page").forEach(p => p.classList.toggle("active", p.id === page));
   $$(".rail-btn[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   applyAppearance();

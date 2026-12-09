@@ -221,6 +221,7 @@
     endSession();
     frame.onload = null;
     player.classList.add("open");
+    document.body.classList.add("playing");
     $("#gLoading").classList.remove("hide");
     frame.srcdoc = "<body style='background:#000'></body>";
     if (location.hash !== hash) {
@@ -281,6 +282,7 @@
     if (!player.classList.contains("open")) return;
     endSession();
     player.classList.remove("open");
+    document.body.classList.remove("playing");
     frame.blur(); window.focus();       // give the keyboard back to Turtlebrowse
     current = null;
     setTimeout(() => { if (!current) frame.srcdoc = ""; }, 300);
