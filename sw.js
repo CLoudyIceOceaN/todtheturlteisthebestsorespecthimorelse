@@ -4,7 +4,7 @@
 const BASE = self.location.pathname.replace(/[^/]*$/, "");
 const PREFIX = BASE + "scramjet/";
 
-importScripts(BASE + "vendor/scram/scramjet.all.js?v=15");
+importScripts(BASE + "vendor/scram/scramjet.all.js?v=16");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
@@ -206,6 +206,16 @@ function trackDownload(res, target, name) {
   return new Response(body, { status: res.status, statusText: res.statusText, headers });
 }
 
+// Links like roblox-player: open a desktop app. A page can't follow them from inside the proxy,
+// so the Turtlebrowse window opens them (Chrome then asks "Open Roblox?").
+const isAppLink = (u) => /^(?!(https?|wss?|blob|data|javascript|about|mailto|file):)[a-z][a-z0-9+.-]{2,}:/i.test(String(u || "").trim());
+async function openAppLink(url) {
+  const wins = (await self.clients.matchAll({ type: "window" }))
+    .filter(c => c.frameType === "top-level" && !new URL(c.url).pathname.startsWith(PREFIX));
+  const win = wins.find(c => c.focused) || wins[0];
+  if (win) win.postMessage({ type: "tb-open-app", url });
+}
+
 async function tellClients(msg) {
   for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage(msg);
 }
@@ -257,6 +267,11 @@ self.addEventListener("fetch", (event) => {
         scramjet.fetch(event),
         new Promise((_, reject) => setTimeout(() => reject(new Error("The site took too long to answer.")), 40000)),
       ]);
+      const loc = isPage && res.status >= 300 && res.status < 400 && res.headers.get("location");
+      if (loc && isAppLink(loc)) {
+        openAppLink(loc.trim());
+        return new Response(null, { status: 204 }); // the tab stays on the page it was on
+      }
       const name = downloadName(res, target, event.request, isPage);
       if (name) return trackDownload(res, target, name);
       return keepReferrer(res);

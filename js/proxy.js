@@ -225,7 +225,7 @@
         },
         files: {
           wasm: BASE + "vendor/scram/scramjet.wasm.wasm",
-          all: BASE + "vendor/scram/scramjet.all.js?v=15",
+          all: BASE + "vendor/scram/scramjet.all.js?v=16",
           sync: BASE + "vendor/scram/scramjet.sync.js",
         },
       });
@@ -493,6 +493,7 @@
   const fmtSize = (n) => !n ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(2) + " GB";
   function saveDownloads() { store.set("downloads", downloads.slice(0, 40)); }
   navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+    if (data?.type === "tb-open-app" && isAppLink(String(data.url || ""))) return openAppLink(data.url);
     if (!data || data.type !== "tb-download") return;
     let d = downloads.find(x => x.id === data.id);
     if (!d) { d = { id: data.id, t: Date.now() }; downloads.unshift(d); }
