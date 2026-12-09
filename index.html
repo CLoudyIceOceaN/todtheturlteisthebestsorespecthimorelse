@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body data-wall="lagoon">
 
@@ -176,6 +176,12 @@
           <p class="dl-note">Files save to your computer's Downloads folder.</p>
         </div>
         <div class="progress" id="pProgress"></div>
+      </div>
+      <div class="cf-bar glass" id="cfBar" hidden>
+        <i class="fa-solid fa-robot"></i>
+        <span><b>Stuck on a "verify you are human" check?</b> Cloudflare's check doesn't work through the proxy.</span>
+        <button class="btn sm" id="cfOpen">Open the real site</button>
+        <button class="icon-btn sm" id="cfHide" title="Hide"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="views ntp-on" id="views">
         <div class="ntp active" id="ntp">
@@ -492,7 +498,7 @@
 <script src="js/home.js?v=13"></script>
 <script src="js/games.js?v=14"></script>
 <script src="js/apps.js?v=13"></script>
-<script src="js/proxy.js?v=17"></script>
+<script src="js/proxy.js?v=18"></script>
 <script src="js/addons.js?v=13"></script>
 <script src="js/panels.js?v=13"></script>
 </body>

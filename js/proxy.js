@@ -410,6 +410,7 @@
 
   function selectTab(tab) {
     active = tab;
+    paintCfBar();
     tabs.forEach(t => {
       t.el.classList.toggle("active", t === tab);
       t.sj?.frame.classList.toggle("active", t === tab && !!t.url);
@@ -559,6 +560,35 @@
     }, true);
   });
   paintDownloads();
+
+  // Cloudflare's "verify you are human" check spots the proxy and never finishes. Rather than
+  // leave the page spinning, say so and offer to open the real site in a normal Chrome tab.
+  const cfStuck = new WeakMap();   // tab -> url that is stuck on a check
+  function cfCheckOnPage(win) {
+    const d = win.document;
+    if (/^(just a moment|attention required|checking your browser|one moment)/i.test(d.title || "")) return true;
+    if (d.querySelector("#challenge-form, #challenge-stage, .cf-browser-verification")) return true;
+    const fields = [...d.querySelectorAll('input[name="cf-turnstile-response"]')];
+    return fields.length > 0 && fields.every(f => !f.value);
+  }
+  function paintCfBar() {
+    const bar = $("#cfBar");
+    const url = active && cfStuck.get(active);
+    bar.hidden = !(url && url === active.url);
+  }
+  loadHooks.push((win, url) => {
+    const tab = tabs.find(t => { try { return t.sj?.frame.contentWindow === win; } catch { return false; } });
+    if (!tab) return;
+    cfStuck.delete(tab); paintCfBar();
+    setTimeout(() => {
+      try {
+        if (tab.sj.frame.contentWindow !== win || !cfCheckOnPage(win)) return;
+      } catch { return; }
+      cfStuck.set(tab, tab.url); paintCfBar();
+    }, 12000);
+  });
+  $("#cfOpen").addEventListener("click", () => { if (active?.url) window.open(active.url, "_blank", "noopener"); });
+  $("#cfHide").addEventListener("click", () => { if (active) cfStuck.delete(active); paintCfBar(); });
 
   // Tab shortcuts while the browser is open (Ctrl+T and Ctrl+W belong to the real browser).
   document.addEventListener("keydown", (e) => {

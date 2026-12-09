@@ -786,3 +786,10 @@ body.preview-theme .wallpaper { transition: none; }
    glass blur on screen is redrawn each frame, which is what makes old Chromebooks lag. */
 body[data-page="browser"] .blob, body.playing .blob { animation-play-state: paused; }
 body.playing main, body.playing .rail { visibility: hidden; }
+
+/* Cloudflare check notice above the page */
+.cf-bar { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 8px 10px 8px 14px; border-radius: 14px; font-size: 13px; color: var(--ink); }
+.cf-bar[hidden] { display: none; }
+.cf-bar > i { color: var(--accent); }
+.cf-bar span { flex: 1; min-width: 0; }
+.cf-bar .btn { background: var(--accent); color: #04140c; font-weight: 700; white-space: nowrap; }
