@@ -115,7 +115,8 @@ body.rail-expand .rail:hover { width: 228px; }
 .logo-row { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; margin-bottom: 16px; color: var(--ink); width: 100%; flex: none; }
 .logo { width: 44px; height: 44px; font-size: 24px; border-radius: 15px; flex: none; }
 .brand { font-family: var(--display); font-weight: 700; font-size: 15px; white-space: nowrap; opacity: 0; transform: translateX(-6px); transition: .25s var(--ease); }
-.rail-items { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.rail-items { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.rail-items::-webkit-scrollbar { display: none; }
 .rail-apps { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 36vh; scrollbar-width: none; }
 .rail-btn {
   position: relative; z-index: 1; height: 44px; width: 100%; flex: none; border: 0; border-radius: 14px; background: transparent;
@@ -764,3 +765,19 @@ body.preview-theme .wallpaper { transition: none; }
 .dl-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); margin-top: 6px; overflow: hidden; }
 .dl-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }
 .dl-note { margin: 6px 8px 2px; color: var(--faint); font-size: 11px; }
+
+/* Short screens (Chromebooks, small laptops): shrink the sidebar so Settings stays on screen.
+   Wide-but-short only; phones use the bottom bar above. */
+@media (max-height: 820px) and (min-width: 761px) {
+  .rail { padding: 8px; top: 8px; bottom: 8px; }
+  .logo-row { margin-bottom: 8px; }
+  .logo { width: 40px; height: 40px; font-size: 21px; border-radius: 13px; }
+  .rail-items, .rail-apps, .rail-panels { gap: 2px; }
+  .rail-btn { height: 36px; font-size: 15px; border-radius: 11px; }
+  .rail-sep { margin-bottom: 4px; }
+}
+@media (max-height: 640px) and (min-width: 761px) {
+  .logo-row { margin-bottom: 4px; }
+  .logo { width: 34px; height: 34px; font-size: 18px; margin-left: 3px; }
+  .rail-btn { height: 30px; font-size: 14px; }
+}

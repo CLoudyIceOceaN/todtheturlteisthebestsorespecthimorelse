@@ -164,6 +164,7 @@ function moveIndicator() {
   if (!btn) { ind.style.opacity = 0; return; }
   ind.style.opacity = 1;
   ind.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
+  ind.style.height = btn.offsetHeight + "px";
   if (innerWidth <= 760) ind.style.width = btn.offsetWidth + "px";
   else ind.style.width = "";
 }
