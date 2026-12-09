@@ -225,7 +225,7 @@
         },
         files: {
           wasm: BASE + "vendor/scram/scramjet.wasm.wasm",
-          all: BASE + "vendor/scram/scramjet.all.js?v=13",
+          all: BASE + "vendor/scram/scramjet.all.js?v=15",
           sync: BASE + "vendor/scram/scramjet.sync.js",
         },
       });
@@ -337,6 +337,14 @@
     const sj = scramjet.createFrame();
     sj.frame.setAttribute("allow", "fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture");
     $("#views").appendChild(sj.frame);
+    // App links (roblox-player:, steam:, zoommtg: ...) open from the main window, where Chrome
+    // shows its usual "Open Roblox?" prompt without frame restrictions.
+    sj.addEventListener("navigate", (e) => {
+      const url = String(e.url || "").trim();
+      if (!isAppLink(url)) return;
+      e.preventDefault();
+      openAppLink(url);
+    });
     sj.addEventListener("urlchange", (e) => {
       tab.url = realUrl(e.url);
       setIcon(tab);
@@ -374,6 +382,12 @@
     });
     tab.sj = sj;
     return sj;
+  }
+  const isAppLink = (u) => /^(?!(https?|wss?|blob|data|javascript|about|mailto|file):)[a-z][a-z0-9+.-]{2,}:/i.test(u);
+  function openAppLink(url) {
+    const app = url.split(":")[0].replace(/-player$/, "");
+    toast(`Opening ${app.charAt(0).toUpperCase() + app.slice(1)}… If nothing happens, the app isn't installed on this computer.`);
+    location.href = url;
   }
   // Turn a proxied address back into the real one for the address bar.
   function realUrl(u) {
@@ -471,6 +485,79 @@
     bmListeners.forEach(fn => fn());
   }
   const loadHooks = [];
+
+  /* ---------- Downloads ---------- */
+  // The service worker hands files to the real browser (they land in the Downloads folder)
+  // and reports progress here.
+  let downloads = store.get("downloads", []).filter(d => d.state !== "start" && d.state !== "progress");
+  const fmtSize = (n) => !n ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(2) + " GB";
+  function saveDownloads() { store.set("downloads", downloads.slice(0, 40)); }
+  navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+    if (!data || data.type !== "tb-download") return;
+    let d = downloads.find(x => x.id === data.id);
+    if (!d) { d = { id: data.id, t: Date.now() }; downloads.unshift(d); }
+    Object.assign(d, { name: data.name, url: data.url, total: data.total, got: data.got, state: data.state });
+    if (data.state === "start") toast(`Downloading ${data.name}. It goes to your Downloads folder.`);
+    if (data.state === "done") toast(`${data.name} downloaded`);
+    if (data.state === "failed") toast(`${data.name} didn't finish downloading`);
+    if (data.state !== "progress") saveDownloads();
+    paintDownloads();
+  });
+  function paintDownloads() {
+    const btn = $("#pDl");
+    const live = downloads.filter(d => d.state === "start" || d.state === "progress");
+    btn.hidden = !downloads.length;
+    const pct = live.length ? Math.round(100 * live.reduce((a, d) => a + (d.total ? d.got / d.total : 0), 0) / live.length) : 100;
+    btn.style.setProperty("--p", pct);
+    btn.classList.toggle("busy", live.length > 0);
+    if (!$("#dlPop").hidden) renderDlPop();
+  }
+  function renderDlPop() {
+    $("#dlList").innerHTML = downloads.slice(0, 20).map(d => {
+      const live = d.state === "start" || d.state === "progress";
+      const pct = d.total ? Math.min(100, Math.round(100 * d.got / d.total)) : 0;
+      const status = live ? `${fmtSize(d.got)}${d.total ? " of " + fmtSize(d.total) : ""}`
+        : d.state === "done" ? `${fmtSize(d.got || d.total)} · In your Downloads folder` : d.state === "cancelled" ? "Cancelled" : "Didn't finish";
+      return `<div class="dl-item${live ? " live" : ""}" data-id="${esc(d.id)}">
+        <i class="fa-solid ${d.state === "done" ? "fa-file-arrow-down" : live ? "fa-spinner fa-spin-pulse" : "fa-circle-exclamation"}"></i>
+        <div><b title="${esc(d.name)}">${esc(d.name)}</b><small>${esc(status)}</small>${live && d.total ? `<span class="dl-bar"><span style="width:${pct}%"></span></span>` : ""}</div>
+        ${!live ? `<button class="icon-btn sm" data-again title="Download again"><i class="fa-solid fa-rotate-right"></i></button>` : ""}</div>`;
+    }).join("") || `<p class="sp-empty">No downloads yet.</p>`;
+  }
+  $("#pDl").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = $("#dlPop");
+    pop.hidden = !pop.hidden;
+    if (!pop.hidden) renderDlPop();
+  });
+  $("#dlPop").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (e.target.closest("#dlClear")) { downloads = downloads.filter(d => d.state === "start" || d.state === "progress"); saveDownloads(); paintDownloads(); renderDlPop(); return; }
+    const again = e.target.closest("[data-again]");
+    if (again) { const d = downloads.find(x => x.id === again.closest("[data-id]").dataset.id); if (d) startDownload(d.url); }
+  });
+  document.addEventListener("click", () => { $("#dlPop").hidden = true; });
+  // Download a link through the proxy without leaving the page.
+  function startDownload(url) {
+    const f = document.createElement("iframe");
+    f.hidden = true;
+    f.src = scramjet.encodeUrl(url);
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 120000);
+  }
+  // <a download="name"> keeps its file name: tell the worker before the request goes out.
+  const nativeHref = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, "href").get;
+  loadHooks.push((win) => {
+    win.document.addEventListener("click", (e) => {
+      const a = e.target?.closest?.("a[download]");
+      if (!a) return;
+      const name = a.getAttribute("download") || "";
+      let url = "";
+      try { url = nativeHref.call(a); } catch {}
+      if (name && url) navigator.serviceWorker?.controller?.postMessage({ type: "tb-dlname", url, name });
+    }, true);
+  });
+  paintDownloads();
 
   // Tab shortcuts while the browser is open (Ctrl+T and Ctrl+W belong to the real browser).
   document.addEventListener("keydown", (e) => {

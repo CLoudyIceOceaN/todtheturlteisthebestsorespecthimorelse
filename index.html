@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body data-wall="lagoon">
 
@@ -168,7 +168,13 @@
         <input class="field" id="pUrl" placeholder="Search or type a web address" autocomplete="off" spellcheck="false">
         <button class="icon-btn star" id="pStar" title="Bookmark this page (Alt D)"><i class="fa-regular fa-star"></i></button>
         <button class="shield" id="shield" title="Safety settings"><i class="fa-solid fa-shield-halved"></i><span id="shieldText">Protected</span></button>
+        <button class="icon-btn dl-btn" id="pDl" title="Downloads" hidden><i class="fa-solid fa-download"></i></button>
         <button class="icon-btn" id="pFull" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+        <div class="dl-pop glass" id="dlPop" hidden>
+          <header><b>Downloads</b><button class="btn glass sm" id="dlClear">Clear list</button></header>
+          <div class="dl-list" id="dlList"></div>
+          <p class="dl-note">Files save to your computer's Downloads folder.</p>
+        </div>
         <div class="progress" id="pProgress"></div>
       </div>
       <div class="views ntp-on" id="views">
@@ -479,14 +485,14 @@
 <div class="toast glass" id="toast"></div>
 
 <script src="vendor/baremux/index.js"></script>
-<script src="vendor/scram/scramjet.all.js?v=13"></script>
+<script src="vendor/scram/scramjet.all.js?v=15"></script>
 <script src="js/config.js?v=13"></script>
 <script src="js/app.js?v=13"></script>
 <script src="js/daily.js?v=13"></script>
 <script src="js/home.js?v=13"></script>
 <script src="js/games.js?v=13"></script>
 <script src="js/apps.js?v=13"></script>
-<script src="js/proxy.js?v=14"></script>
+<script src="js/proxy.js?v=16"></script>
 <script src="js/addons.js?v=13"></script>
 <script src="js/panels.js?v=13"></script>
 </body>

@@ -4,7 +4,7 @@
 const BASE = self.location.pathname.replace(/[^/]*$/, "");
 const PREFIX = BASE + "scramjet/";
 
-importScripts(BASE + "vendor/scram/scramjet.all.js?v=13");
+importScripts(BASE + "vendor/scram/scramjet.all.js?v=15");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
@@ -19,6 +19,11 @@ const settingsReady = caches.open("tb-settings")
   .catch(() => {});
 
 self.addEventListener("message", ({ data }) => {
+  // A page clicked <a download="name">: remember the name for the request that follows.
+  if (data && data.type === "tb-dlname" && typeof data.url === "string" && typeof data.name === "string") {
+    dlNames.set(data.url, { name: data.name.slice(0, 200), t: Date.now() });
+    return;
+  }
   if (!data || data.type !== "tb-settings") return;
   settings = { safeSearch: data.safeSearch !== false, adblock: data.adblock !== false };
   caches.open("tb-settings").then(c => c.put(SETTINGS_KEY, new Response(JSON.stringify(settings)))).catch(() => {});
@@ -153,6 +158,54 @@ async function wasmScript() {
   }
   return new Response(await wasmJs, { headers: { "content-type": "text/javascript", "cache-control": "no-store" } });
 }
+/* ---------- Downloads: files go to the computer's Downloads folder, like a normal browser ---------- */
+const dlNames = new Map();
+// What a browser shows in the tab instead of saving.
+const SHOWABLE = /^(text\/|image\/|video\/|audio\/|font\/|application\/(javascript|json|xml|pdf|xhtml\+xml|rss\+xml|atom\+xml|manifest\+json|wasm))/i;
+function fileNameFrom(cd) {
+  const star = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(cd || "");
+  if (star) { try { return decodeURIComponent(star[1].trim().replace(/^"|"$/g, "")); } catch {} }
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/i.exec(cd || "");
+  return plain ? (plain[2] ?? plain[1]).trim() : "";
+}
+function downloadName(res, target, request, isPage) {
+  const cd = res.headers.get("content-disposition") || "";
+  const type = (res.headers.get("content-type") || "").split(";")[0].trim();
+  const asked = dlNames.get(request.url);
+  for (const [k, v] of dlNames) if (Date.now() - v.t > 30000) dlNames.delete(k);
+  const isFile = asked || /^\s*attachment/i.test(cd) || (isPage && res.status === 200 && type && !SHOWABLE.test(type));
+  if (!isFile || res.status >= 300) return null;
+  dlNames.delete(request.url);
+  let name = (asked && asked.name) || fileNameFrom(cd);
+  if (!name) { try { name = decodeURIComponent(target.pathname.split("/").filter(Boolean).pop() || ""); } catch {} }
+  name = (name || target.hostname + "-download").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 180);
+  return name || "download";
+}
+function trackDownload(res, target, name) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const total = Number(res.headers.get("content-length")) || 0;
+  let got = 0, last = 0;
+  const send = (state, extra) => tellClients({ type: "tb-download", id, name, url: target.href, total, got, state, ...extra });
+  send("start");
+  const headers = new Headers(res.headers);
+  headers.set("content-disposition", `attachment; filename="${name.replace(/[^\x20-\x7e]|"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+  if (!res.body) { send("done"); return new Response(null, { status: res.status, headers }); }
+  const reader = res.body.getReader();
+  const body = new ReadableStream({
+    async pull(ctl) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) { ctl.close(); send("done"); return; }
+        got += value.byteLength;
+        ctl.enqueue(value);
+        if (Date.now() - last > 350) { last = Date.now(); send("progress"); }
+      } catch (e) { ctl.error(e); send("failed", { error: String(e && e.message || e) }); }
+    },
+    cancel(reason) { reader.cancel(reason).catch(() => {}); send("cancelled"); },
+  });
+  return new Response(body, { status: res.status, statusText: res.statusText, headers });
+}
+
 async function tellClients(msg) {
   for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage(msg);
 }
@@ -204,6 +257,8 @@ self.addEventListener("fetch", (event) => {
         scramjet.fetch(event),
         new Promise((_, reject) => setTimeout(() => reject(new Error("The site took too long to answer.")), 40000)),
       ]);
+      const name = downloadName(res, target, event.request, isPage);
+      if (name) return trackDownload(res, target, name);
       return keepReferrer(res);
     } catch (err) {
       tellClients({ type: "tb-proxy-error", url: target.href, error: String(err && err.message || err) });
